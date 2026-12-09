@@ -1,0 +1,51 @@
+services:
+  teamspeak:
+    image: teamspeaksystems/teamspeak3-server:latest
+    container_name: teamspeak3-server
+    restart: unless-stopped
+    ports:
+      - "9987:9987/udp"    # Voice
+      - "30033:30033/tcp"  # File transfer
+      # - "10022:10022/tcp"  # ServerQuery over SSH
+      # - "10080:10080/tcp"  # Web Query (HTTP)
+      # - "10011:10011/tcp"  # ServerQuery raw (telnet), not encrypted
+    environment:
+      - TSSERVER_LICENSE_ACCEPTED=accept
+      # - TSSERVER_QUERY_SSH_ENABLED=true
+      # - TSSERVER_QUERY_HTTP_ENABLED=true
+
+      # Database settings, the port has to be set: the default of the server is 3306
+      - TSSERVER_DATABASE_PLUGIN=postgresql
+      - TSSERVER_DATABASE_HOST=postgres
+      - TSSERVER_DATABASE_PORT=5432
+      - TSSERVER_DATABASE_NAME=teamspeak
+      - TSSERVER_DATABASE_USERNAME=teamspeak
+      - TSSERVER_DATABASE_PASSWORD=YourPasswordHere
+    volumes:
+      - teamspeak3-data:/var/ts3server
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17
+    container_name: teamspeak3-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=teamspeak
+      - POSTGRES_USER=teamspeak
+      - POSTGRES_PASSWORD=YourPasswordHere
+    volumes:
+      - teamspeak3-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U teamspeak -d teamspeak"]
+      start_period: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  teamspeak3-data:
+    name: teamspeak3-data
+  teamspeak3-postgres-data:
+    name: teamspeak3-postgres-data

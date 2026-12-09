@@ -1,0 +1,24 @@
+services:
+  teamspeak:
+    image: teamspeaksystems/teamspeak3-server:latest
+    container_name: teamspeak3-server
+    restart: unless-stopped
+    ports:
+      - "9987:9987/udp"    # Voice
+      - "30033:30033/tcp"  # File transfer
+      # - "10022:10022/tcp"  # ServerQuery over SSH
+      # - "10080:10080/tcp"  # Web Query (HTTP)
+      # - "10011:10011/tcp"  # ServerQuery raw (telnet), not encrypted
+    environment:
+      - TSSERVER_LICENSE_ACCEPTED=accept
+      # - TSSERVER_QUERY_SSH_ENABLED=true
+      # - TSSERVER_QUERY_HTTP_ENABLED=true
+      # - TSSERVER_QUERY_RAW_ENABLED=true
+      # - TSSERVER_QUERY_ADMIN_PASSWORD=ChangeThisPassword
+      # - TSSERVER_MACHINE_ID=my_unique_machine_id
+    volumes:
+      - teamspeak3-data:/var/ts3server
+
+volumes:
+  teamspeak3-data:
+    name: teamspeak3-data
