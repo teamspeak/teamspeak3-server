@@ -52,11 +52,12 @@ and writes `tsserver.yaml`, which the server reads on every start. It also print
 
 Things to know:
 
-- The 3.13 defaults that have changed are written to the file, so the server behaves as before: ServerQuery over raw and SSH is enabled, permission hints are enabled.
-- `tsserver.yaml` may contain the database password. The script creates it readable for its owner only.
+- The 3.13 defaults that have changed are written to the file, so the server behaves as before: ServerQuery over raw, SSH and HTTP (Web Query) is enabled, permission hints are enabled.
+- `tsserver.yaml` may contain the database password. The script creates it readable for its owner only. On Windows SYSTEM and the Administrators group keep access as well, so a server that runs as a service can read the file; a service under another account needs read access to it.
 - `serveradmin_password`, `daemon`, `pid_file` and `clear_database` are not written to the file. The script prints them as options for a single start.
 - `--print-only` shows the result without writing, `--output FILE` writes to another file, `--force` overwrites an existing file.
-- No Python on the server machine? Copy `ts3server_migrate.py` and the old INI files to another machine, run `python3 ts3server_migrate.py ...` there and copy the written `tsserver.yaml` back.
+- No Python on the server machine? Copy `ts3server_migrate.py` and the old INI files to another machine, run `python3 ts3server_migrate.py ...` there and copy the written `tsserver.yaml` back. Copy the file `.ts3server_license_accepted` as well or add `license_accepted=1`, otherwise the written file does not accept the license and the server does not start.
+- When the INI file named by `inifile` cannot be read, the script stops and writes nothing.
 
 ### Keeping an old start command
 
@@ -66,9 +67,9 @@ The script can also convert on every start and start the server itself:
 ./ts3server_migrate.sh --run inifile=ts3server.ini query_protocols=raw,ssh,http
 ```
 
-`--run` has to be the first argument. Parameters in the old form are converted, everything else is passed on to the server unchanged. Passwords are handed to the server in its environment and do not appear in the process list.
+`--run` has to be the first argument. Parameters in the old form are converted, everything else is passed on to the server unchanged. An option in the new form replaces the converted option of the same name. Passwords are handed to the server in its environment and do not appear in its entry of the process list. On Windows the Python process stays visible with the parameters it was started with: set the variable `TSSERVER_QUERY_ADMIN_PASSWORD` there instead of passing `serveradmin_password`.
 
-`ts3server_startscript.sh` and `ts3server_minimal_runscript.sh` do this on their own when they are called with parameters in the old form. A service unit or start script from 3.13 therefore keeps working as long as Python is installed. Writing `tsserver.yaml` once is still the better choice: the start then needs neither Python nor parameters.
+`ts3server_startscript.sh` and `ts3server_minimal_runscript.sh` do this on their own when they are called with parameters in the old form. A service unit or start script from 3.13 therefore keeps working as long as Python is installed. `ts3server_startscript.sh` always uses its own pid file (`ts3server.pid`), an old `pid_file` parameter given to it is replaced. Writing `tsserver.yaml` once is still the better choice: the start then needs neither Python nor parameters.
 
 ## The new form of the options
 
@@ -139,8 +140,8 @@ Old parameters and their new options:
 | `hints_enabled` | `--hints-enabled` |
 | `http_proxy` | `--http-proxy` |
 | `mmdbpath` | `--maxmind-db-path` |
-| `open_win_console` | `--open-console` (Windows) |
-| `no_password_dialog` | `--no-password-dialog` (Windows) |
+| `open_win_console` | `--open-console` (Windows, not converted: pass it yourself) |
+| `no_password_dialog` | `--no-password-dialog` (Windows, not converted: pass it yourself) |
 | `dbplugin` | `--db-plugin` (`sqlite3`, `mariadb` or `postgresql`) |
 | `dbsqlpath` | `--db-sql-path` |
 | `dbsqlcreatepath` | `--db-sql-create-path`, normally not needed any more |
@@ -151,7 +152,7 @@ Old parameters and their new options:
 
 ## Defaults that have changed
 
-- **ServerQuery:** all interfaces are disabled by default. In 3.13 raw (telnet) and SSH were enabled. Scripts and tools that connect to port 10011 need `--query-raw-enable=1`.
+- **ServerQuery:** all interfaces are disabled by default. In 3.13 raw (telnet), SSH and HTTP (Web Query) were enabled. Scripts and tools that connect to port 10011 need `--query-raw-enable=1`, tools that use the Web Query on port 10080 need `--query-http-enable=1`.
 - **Permission hints** are disabled by default. Use `--hints-enabled=1` for the behaviour of 3.13.
 - **Log files** are named `tsserver_...`. The file ending in `_0.log` is the instance log.
 - **File transfer:** replacing, appending to or renaming onto an existing file now needs the delete permission. A client may still resume its own unfinished upload without it.

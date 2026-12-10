@@ -13,12 +13,12 @@ Every option can be given in three ways. When the same option is set more than o
 Rules that are easy to get wrong:
 
 - Switches are turned on with `--name` or `--name=1` and turned off with `--name=0`. Do not write `--name 1` with a space, the server refuses the stray `1`.
-- Options that take several addresses take them as separate values on the command line (`--voice-ip 0.0.0.0 ::`) and as a YAML list in the file. A comma separated string is not split, the server then fails to bind. An environment variable can hold one address only.
+- Options that take several addresses take them as a comma separated list (`--voice-ip 0.0.0.0,::`), on the command line, in the file and in an environment variable. On the command line they may also be separate values (`--voice-ip 0.0.0.0 ::`), in the file also a YAML list.
 - Parameters in the form of 3.13 (`default_voice_port=9987`) are refused.
 
 ## Creating the configuration file
 
-Start the server once with the options you want and add `--write-config-file`. The server writes all options with their current values to `tsserver.yaml` and then keeps running.
+Start the server once with the options you want and add `--write-config-file`. The server writes all options with their current values to `tsserver.yaml` and then keeps running. The file is created readable for its owner only, because it can hold the database password. `--clear-database` and `--query-admin-password` are never written to it: they are meant for a single start.
 
 ```sh
 ./ts3server --accept-license --query-ssh-enable=1 --write-config-file
